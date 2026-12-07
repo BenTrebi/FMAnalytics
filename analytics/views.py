@@ -1,5 +1,7 @@
 from django.http import JsonResponse
 
+from analytics.models import Player
+
 from analytics.services.analytics import (
     get_top_scorer,
     get_most_assists,
@@ -35,3 +37,24 @@ def analytics_summary(request):
         ),
         "player_count": get_player_count(),
     })
+
+
+def players_list(request):
+
+    players = Player.objects.all()
+
+    data = []
+
+    for player in players:
+        data.append({
+            "name": player.name,
+            "position": player.position,
+            "goals": player.goals,
+            "assists": player.assists,
+            "rating": player.average_rating
+        })
+
+    return JsonResponse(
+        data,
+        safe=False
+    )
