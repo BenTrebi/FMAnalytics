@@ -1,6 +1,6 @@
 from analytics.models import Player
-from django.db.models import Avg
-from django.db.models import Sum
+from django.db.models import Avg, Sum
+
 
 def get_top_scorer():
     return Player.objects.order_by("-goals").first()
@@ -20,12 +20,28 @@ def get_highest_rated():
     )
 
 
-Player.objects.aggregate(
-    Avg("average_rating")
-)
+def get_average_rating():
+    return (
+        Player.objects.exclude(
+            average_rating=None
+        )
+        .aggregate(
+            average=Avg("average_rating")
+        )["average"]
+    )
 
 
+def get_total_goals():
+    return Player.objects.aggregate(
+        total=Sum("goals")
+    )["total"] or 0
 
-Player.objects.aggregate(
-    Sum("goals")
-)
+
+def get_total_assists():
+    return Player.objects.aggregate(
+        total=Sum("assists")
+    )["total"] or 0
+
+
+def get_player_count():
+    return Player.objects.count()
