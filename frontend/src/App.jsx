@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PlayerTable from "./components/PlayerTable";
 
 function App() {
   const [stats, setStats] = useState(null);
@@ -48,7 +49,11 @@ function App() {
       <p>
         Highest Rated: {stats.highest_rated} ({stats.highest_rating})
       </p>
+
+      <PlayerTable />
     </div>
+
+    
   );
 }
 
