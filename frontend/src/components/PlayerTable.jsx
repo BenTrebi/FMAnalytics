@@ -8,6 +8,7 @@ function PlayerTable() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("goals");
   const [sortOrder, setSortOrder] = useState("desc");
+  const [positionFilter, setPositionFilter] = useState("all");
 
   useEffect(() => {
     fetch("http://127.0.0.1:8000/api/players/")
@@ -27,10 +28,53 @@ function PlayerTable() {
       });
   }, []);
 
+  function getPositionGroup(position) {
+  if (!position) return "Other";
+
+  const pos = position.toUpperCase().trim();
+
+  if (pos.includes("GK")) {
+    return "Goalkeeper";
+  }
+
+  if (
+    pos.startsWith("D ") ||
+    pos.startsWith("D/") ||
+    pos.startsWith("WB")
+  ) {
+    return "Defender";
+  }
+
+  if (
+    pos.startsWith("DM") ||
+    pos.startsWith("M ") ||
+    pos.startsWith("M/")
+  ) {
+    return "Midfielder";
+  }
+
+  if (
+    pos.startsWith("AM") ||
+    pos.startsWith("ST")
+  ) {
+    return "Attacker";
+  }
+
+  return "Other";
+}
+
   const filteredPlayers = players
-    .filter((player) =>
-      player.name.toLowerCase().includes(search.toLowerCase())
-    )
+  .filter((player) => {
+    const matchesSearch = player.name
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesPosition =
+      positionFilter === "all" ||
+      getPositionGroup(player.position) === positionFilter;
+
+    return matchesSearch && matchesPosition;
+  })
     .sort((a, b) => {
       const aValue = Number(a[sortBy]);
       const bValue = Number(b[sortBy]);
@@ -85,6 +129,18 @@ function PlayerTable() {
         >
           <option value="desc">Highest First</option>
           <option value="asc">Lowest First</option>
+        </select>
+        <select
+          value={positionFilter}
+          onChange={(e) => setPositionFilter(e.target.value)}
+          aria-label="Filter players by position"
+        >
+          <option value="all">All Positions</option>
+          <option value="Goalkeeper">Goalkeepers</option>
+          <option value="Defender">Defenders</option>
+          <option value="Midfielder">Midfielders</option>
+          <option value="Attacker">Attackers</option>
+          <option value="Other">Other</option>
         </select>
       </div>
 
