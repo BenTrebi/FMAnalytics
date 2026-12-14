@@ -1,6 +1,14 @@
 from django.http import JsonResponse
 
-from analytics.models import Player
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.views.decorators.http import require_POST
+
+from analytics.models import Upload, Player
+from analytics.parser import parse_fm_html
+
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
 
 from analytics.services.analytics import (
     get_top_scorer,
@@ -58,3 +66,70 @@ def players_list(request):
         data,
         safe=False
     )
+
+@require_POST
+def upload_report(request):
+
+    uploaded_file = request.FILES.get("file")
+
+    if not uploaded_file:
+        return JsonResponse(
+            {"error": "No file was uploaded."},
+            status=400
+        )
+
+    if not uploaded_file.name.lower().endswith(".html"):
+        return JsonResponse(
+            {"error": "Only HTML reports are currently supported."},
+            status=400
+        )
+
+    if uploaded_file.size > 5 * 1024 * 1024:
+        return JsonResponse(
+            {"error": "File must be smaller than 5 MB."},
+            status=400
+        )
+
+    try:
+        players = parse_fm_html(uploaded_file)
+
+    except (ValueError, UnicodeError) as error:
+        return JsonResponse(
+            {"error": str(error)},
+            status=400
+        )
+
+    # Temporary development-only user selection.
+    # Replace with request.user when authentication is implemented.
+    user = User.objects.first()
+
+    if user is None:
+        return JsonResponse(
+            {"error": "No test user exists in the database."},
+            status=400
+        )
+
+    with transaction.atomic():
+
+        upload = Upload.objects.create(
+            user=user,
+            file_name=uploaded_file.name
+        )
+
+        for player in players:
+            Player.objects.create(
+                upload=upload,
+                **player
+            )
+
+    return JsonResponse({
+        "message": "Report uploaded successfully.",
+        "upload_id": upload.id,
+        "players_imported": len(players)
+    }, status=201)
+
+
+@require_GET
+@ensure_csrf_cookie
+def get_csrf(request):
+    return JsonResponse({"message": "CSRF cookie set"})

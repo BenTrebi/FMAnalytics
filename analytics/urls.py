@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import analytics_summary, players_list
+from .views import analytics_summary, players_list, upload_report, get_csrf
 
 urlpatterns = [
 
@@ -13,5 +13,17 @@ urlpatterns = [
         'players/',
         players_list,
         name='players-list'
+    ),
+
+    path(
+        "uploads/",
+        upload_report,
+        name="upload-report"
+    ),
+
+    path(
+      "csrf/",
+      get_csrf,
+      name="get-csrf"
     ),
 ]
