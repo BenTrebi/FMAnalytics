@@ -10,8 +10,43 @@ function PlayerTable() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [positionFilter, setPositionFilter] = useState("all");
 
+  const [uploads, setUploads] = useState([]);
+  const [selectedUpload, setSelectedUpload] = useState("");
+
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/players/")
+    fetch("http://127.0.0.1:8000/api/uploads/list/")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to retrieve uploads");
+        }
+        return response.json();
+      })
+      .then((data) => {
+        setUploads(data);
+
+        if (data.length > 0) {
+          setSelectedUpload(String(data[0].id));
+        }
+      })
+      .catch((error) => setError(error.message));
+  }, []);
+
+  useEffect(() => {
+    if (!selectedUpload) {
+      setPlayers([]);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+
+    fetch(
+      `http://127.0.0.1:8000/api/players/?upload_id=${selectedUpload}`,
+      { signal: controller.signal }
+    )
       .then((response) => {
         if (!response.ok) {
           throw new Error("Failed to retrieve players");
@@ -23,10 +58,15 @@ function PlayerTable() {
         setLoading(false);
       })
       .catch((error) => {
-        setError(error.message);
-        setLoading(false);
+        if (error.name !== "AbortError") {
+          setError(error.message);
+          setLoading(false);
+        }
       });
-  }, []);
+
+    return () => controller.abort();
+  }, [selectedUpload]);
+
 
   function getPositionGroup(position) {
   if (!position) return "Other";
@@ -106,6 +146,27 @@ function PlayerTable() {
     <div>
       <h2>Squad Players</h2>
 
+      <div>
+        <label htmlFor="upload-select">
+          Select Report:
+        </label>
+
+        <select
+          id="upload-select"
+          value={selectedUpload}
+          onChange={(e) => setSelectedUpload(e.target.value)}
+        >
+          {uploads.length === 0 && (
+            <option value="">No reports available</option>
+          )}
+
+          {uploads.map((upload) => (
+            <option key={upload.id} value={upload.id}>
+              {upload.file_name} ({upload.player_count} players)
+            </option>
+          ))}
+        </select>
+      </div>
       <div>
         <input
           type="text"

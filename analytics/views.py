@@ -49,7 +49,18 @@ def analytics_summary(request):
 
 def players_list(request):
 
+    upload_id = request.GET.get("upload_id")
+
     players = Player.objects.all()
+
+    if upload_id:
+        if not upload_id.isdigit():
+            return JsonResponse(
+                {"error": "Invalid upload ID."},
+                status=400
+            )
+
+        players = players.filter(upload_id=int(upload_id))
 
     data = []
 
@@ -62,10 +73,7 @@ def players_list(request):
             "rating": player.average_rating
         })
 
-    return JsonResponse(
-        data,
-        safe=False
-    )
+    return JsonResponse(data, safe=False)
 
 @require_POST
 def upload_report(request):
@@ -133,3 +141,21 @@ def upload_report(request):
 @ensure_csrf_cookie
 def get_csrf(request):
     return JsonResponse({"message": "CSRF cookie set"})
+
+
+@require_GET
+def uploads_list(request):
+
+    uploads = Upload.objects.all().order_by("-upload_date")
+
+    data = []
+
+    for upload in uploads:
+        data.append({
+            "id": upload.id,
+            "file_name": upload.file_name,
+            "upload_date": upload.upload_date.isoformat(),
+            "player_count": upload.players.count()
+        })
+
+    return JsonResponse(data, safe=False)
