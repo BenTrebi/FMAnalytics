@@ -7,6 +7,7 @@ import {
 
 import Dashboard from "./pages/Dashboard";
 import Players from "./pages/Players";
+import ChartBuilder from "./pages/ChartBuilder";
 
 function App() {
   return (
@@ -16,11 +17,14 @@ function App() {
           <NavLink to="/">Dashboard</NavLink>
           {" | "}
           <NavLink to="/players">Players</NavLink>
+          {" | "}
+          <NavLink to="/charts">Chart Builder</NavLink>
         </nav>
 
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/players" element={<Players />} />
+          <Route path="/charts" element={<ChartBuilder />} />
         </Routes>
       </div>
     </BrowserRouter>
