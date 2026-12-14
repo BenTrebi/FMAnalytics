@@ -25,6 +25,8 @@ function ChartBuilder() {
   const [players, setPlayers] = useState([]);
   const [chartType, setChartType] = useState("bar");
   const [statistic, setStatistic] = useState("goals");
+  const [playerLimit, setPlayerLimit] = useState(10);
+  const [chartTitle, setChartTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -54,7 +56,15 @@ function ChartBuilder() {
     }))
     .filter((player) => Number.isFinite(player.value))
     .sort((a, b) => b.value - a.value)
-    .slice(0, 10);
+    .slice(0, playerLimit === 0 ? undefined : playerLimit);
+
+    // Filter out players with zero values for pie charts
+    const pieData = chartData.filter((player) => player.value > 0);
+
+    // Check whether there is usable chart data
+    const noChartData =
+      chartData.length === 0 ||
+      (chartType === "pie" && pieData.length === 0);
 
   if (loading) return <p>Loading chart data...</p>;
   if (error) return <p>Error: {error}</p>;
@@ -77,6 +87,7 @@ function ChartBuilder() {
         >
           <option value="bar">Bar Chart</option>
           <option value="pie">Pie Chart</option>
+          <option value="horizontal">Horizontal Bar Chart</option>
         </select>
 
         <label htmlFor="statistic"> Statistic: </label>
@@ -90,17 +101,52 @@ function ChartBuilder() {
           <option value="assists">Assists</option>
           <option value="rating">Average Rating</option>
         </select>
+
+        <label htmlFor="player-limit"> Number of Players: </label>
+
+        <select
+          id="player-limit"
+          value={playerLimit}
+          onChange={(e) => setPlayerLimit(Number(e.target.value))}
+        >
+          <option value={5}>Top 5</option>
+          <option value={10}>Top 10</option>
+          <option value={20}>Top 20</option>
+          <option value={0}>All Players</option>
+        </select>
+
+        <label htmlFor="chart-title"> Chart Title: </label>
+
+        <input
+          id="chart-title"
+          type="text"
+          placeholder="Enter a chart title..."
+          value={chartTitle}
+          onChange={(e) => setChartTitle(e.target.value)}
+          maxLength={80}
+        />
       </div>
 
       <h2>
-        Top 10 Players by{" "}
-        {statistic === "rating" ? "Average Rating" : statistic}
+        {chartTitle.trim() ||
+          `${playerLimit === 0 ? "All" : `Top ${playerLimit}`} Players by ${
+            statistic === "rating" ? "Average Rating" : statistic
+          }`}
       </h2>
 
-      {chartData.length === 0 ? (
+      {noChartData ? (
         <p>No data available for this statistic.</p>
       ) : (
-        <div style={{ width: "100%", height: 400 }}>
+        <div
+          style={{
+            width: "100%",
+            height:
+              chartType === "horizontal"
+                ? Math.max(400, chartData.length * 45)
+                : 400
+          }}
+        >
+
           <ResponsiveContainer width="100%" height="100%">
             {chartType === "bar" ? (
               <BarChart data={chartData}>
@@ -117,21 +163,39 @@ function ChartBuilder() {
                 <Tooltip />
                 <Bar dataKey="value" fill="#0088FE" />
               </BarChart>
+            ) : chartType === "horizontal" ? (
+              <BarChart
+                data={chartData}
+                layout="vertical"
+                margin={{ left: 110, right: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis type="number" />
+                <YAxis
+                  dataKey="name"
+                  type="category"
+                  width={130}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip />
+                <Bar dataKey="value" fill="#00C49F" />
+              </BarChart>
             ) : (
               <PieChart>
                 <Pie
-                  data={chartData.filter((player) => player.value > 0)}
+                  data={pieData}
                   dataKey="value"
                   nameKey="name"
                   outerRadius={130}
                   label
                 >
-                  {chartData.map((player, index) => (
-                    <Cell
-                      key={player.name + index}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
+                    {pieData.map((player, index) => (
+                      <Cell
+                        key={`${player.name}-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
                 </Pie>
                 <Tooltip />
               </PieChart>
