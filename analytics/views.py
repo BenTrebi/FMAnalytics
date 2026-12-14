@@ -23,28 +23,52 @@ from analytics.services.analytics import (
 
 def analytics_summary(request):
 
-    top_scorer = get_top_scorer()
-    most_assists = get_most_assists()
-    highest_rated = get_highest_rated()
+    upload_id = request.GET.get("upload_id")
+
+    if upload_id is not None:
+        if not upload_id.isdigit() or int(upload_id) < 1:
+            return JsonResponse(
+                {"error": "Invalid upload ID."},
+                status=400
+            )
+
+        upload_id = int(upload_id)
+
+        if not Upload.objects.filter(id=upload_id).exists():
+            return JsonResponse(
+                {"error": "Report not found."},
+                status=404
+            )
+
+    top_scorer = get_top_scorer(upload_id)
+    most_assists = get_most_assists(upload_id)
+    highest_rated = get_highest_rated(upload_id)
+    average_rating = get_average_rating(upload_id)
 
     return JsonResponse({
-        "top_scorer": top_scorer.name,
-        "top_scorer_goals": top_scorer.goals,
+        "upload_id": upload_id,
 
-        "most_assists": most_assists.name,
-        "most_assists_total": most_assists.assists,
+        "top_scorer": top_scorer.name if top_scorer else None,
+        "top_scorer_goals": top_scorer.goals if top_scorer else 0,
 
-        "highest_rated": highest_rated.name,
-        "highest_rating": float(highest_rated.average_rating),
+        "most_assists": most_assists.name if most_assists else None,
+        "most_assists_total": most_assists.assists if most_assists else 0,
 
-        "total_goals": get_total_goals(),
-        "total_assists": get_total_assists(),
-        "average_rating": round(
-            float(get_average_rating()),
-            2
+        "highest_rated": highest_rated.name if highest_rated else None,
+        "highest_rating": (
+            float(highest_rated.average_rating)
+            if highest_rated else None
         ),
-        "player_count": get_player_count(),
+
+        "total_goals": get_total_goals(upload_id),
+        "total_assists": get_total_assists(upload_id),
+        "average_rating": (
+            round(float(average_rating), 2)
+            if average_rating is not None else None
+        ),
+        "player_count": get_player_count(upload_id),
     })
+
 
 
 def players_list(request):
