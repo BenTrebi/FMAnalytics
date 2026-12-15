@@ -7,6 +7,11 @@ class Upload(models.Model):
         on_delete=models.CASCADE
     )
 
+    report_name = models.CharField(
+        max_length=150,
+        blank=True
+    )
+
     file_name = models.CharField(
         max_length=255
     )
@@ -16,7 +21,7 @@ class Upload(models.Model):
     )
 
     def __str__(self):
-        return self.file_name
+        return self.report_name or self.file_name
 
 
 class Player(models.Model):

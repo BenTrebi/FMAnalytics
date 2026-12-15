@@ -103,6 +103,7 @@ def players_list(request):
 def upload_report(request):
 
     uploaded_file = request.FILES.get("file")
+    report_name = request.POST.get("report_name", "").strip()
 
     if not uploaded_file:
         return JsonResponse(
@@ -145,7 +146,8 @@ def upload_report(request):
 
         upload = Upload.objects.create(
             user=user,
-            file_name=uploaded_file.name
+            file_name=uploaded_file.name,
+            report_name=report_name[:150]
         )
 
         for player in players:
@@ -177,6 +179,7 @@ def uploads_list(request):
     for upload in uploads:
         data.append({
             "id": upload.id,
+            "report_name": upload.report_name or upload.file_name,
             "file_name": upload.file_name,
             "upload_date": upload.upload_date.isoformat(),
             "player_count": upload.players.count()

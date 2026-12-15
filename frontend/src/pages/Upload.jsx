@@ -5,6 +5,7 @@ function Upload() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [reportName, setReportName] = useState("");
 
   async function handleUpload(event) {
     event.preventDefault();
@@ -20,6 +21,7 @@ function Upload() {
 
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("report_name", reportName.trim());
 
     try {
       // Request Django's CSRF cookie first
@@ -65,6 +67,7 @@ function Upload() {
 
       setFile(null);
       event.target.reset();
+      setReportName("");
 
     } catch (err) {
       setError(err.message);
@@ -97,17 +100,39 @@ function Upload() {
       </p>
 
       <form onSubmit={handleUpload}>
-        <input
-          type="file"
-          accept=".html"
-          onChange={(event) => {
-            setFile(event.target.files[0] || null);
-          }}
-        />
+
+        {/* Custom Report Name */}
+        <div>
+          <label htmlFor="report-name">Report Name:</label>
+
+          <input
+            id="report-name"
+            type="text"
+            placeholder="e.g. Ajax 2026/27"
+            value={reportName}
+            onChange={(e) => setReportName(e.target.value)}
+            maxLength={150}
+          />
+        </div>
+
+        {/* File Selection */}
+        <div>
+          <label htmlFor="report-file">Select Report:</label>
+
+          <input
+            id="report-file"
+            type="file"
+            accept=".html"
+            onChange={(event) => {
+              setFile(event.target.files[0] || null);
+            }}
+          />
+        </div>
 
         <button type="submit" disabled={loading}>
           {loading ? "Uploading..." : "Upload Report"}
         </button>
+
       </form>
 
       {message && <p style={{ color: "green" }}>{message}</p>}

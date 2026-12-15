@@ -162,7 +162,7 @@ function PlayerTable() {
 
           {uploads.map((upload) => (
             <option key={upload.id} value={upload.id}>
-              {upload.file_name} ({upload.player_count} players)
+              {upload.report_name} ({upload.player_count} players)
             </option>
           ))}
         </select>

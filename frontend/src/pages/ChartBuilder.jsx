@@ -23,30 +23,77 @@ const COLORS = [
 
 function ChartBuilder() {
   const [players, setPlayers] = useState([]);
+  const [uploads, setUploads] = useState([]);
+  const [selectedUpload, setSelectedUpload] = useState("");
   const [chartType, setChartType] = useState("bar");
   const [statistic, setStatistic] = useState("goals");
   const [playerLimit, setPlayerLimit] = useState(10);
   const [chartTitle, setChartTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  
 
-  useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/players/")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to retrieve player data");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        setPlayers(data);
+// Fetch available reports
+useEffect(() => {
+  fetch("http://127.0.0.1:8000/api/uploads/list/")
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Failed to retrieve reports");
+      }
+      return response.json();
+    })
+    .then((data) => {
+      setUploads(data);
+
+      if (data.length > 0) {
+        setSelectedUpload(String(data[0].id));
+      } else {
         setLoading(false);
-      })
-      .catch((err) => {
+      }
+    })
+    .catch((err) => {
+      setError(err.message);
+      setLoading(false);
+    });
+}, []);
+
+// Fetch players from the selected report
+useEffect(() => {
+  if (!selectedUpload) {
+    setPlayers([]);
+    setLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  setLoading(true);
+  setPlayers([]);
+  setError("");
+
+  fetch(
+    `http://127.0.0.1:8000/api/players/?upload_id=${selectedUpload}`,
+    { signal: controller.signal }
+  )
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Failed to retrieve player data");
+      }
+      return response.json();
+    })
+    .then((data) => {
+      setPlayers(data);
+      setLoading(false);
+    })
+    .catch((err) => {
+      if (err.name !== "AbortError") {
         setError(err.message);
         setLoading(false);
-      });
-  }, []);
+      }
+    });
+
+  return () => controller.abort();
+}, [selectedUpload]);
 
   const chartData = players
     .filter((player) => player[statistic] != null)
@@ -76,6 +123,28 @@ function ChartBuilder() {
       <p>
         Create your own visualizations using Football Manager statistics.
       </p>
+
+      <div>
+        <label htmlFor="report-select">Select Report: </label>
+
+        <select
+          id="report-select"
+          value={selectedUpload}
+          onChange={(e) => setSelectedUpload(e.target.value)}
+          disabled={uploads.length === 0}
+        >
+          {uploads.length === 0 && (
+            <option value="">No reports available</option>
+          )}
+
+          {uploads.map((upload) => (
+            <option key={upload.id} value={upload.id}>
+              {upload.report_name || upload.file_name}
+              {" "}({upload.player_count} players)
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div>
         <label htmlFor="chart-type">Chart Type: </label>
