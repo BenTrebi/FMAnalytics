@@ -7,6 +7,8 @@ import {
   PieChart,
   Pie,
   Cell,
+  ScatterChart,
+  Scatter,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -14,17 +16,17 @@ import {
   ResponsiveContainer
 } from "recharts";
 
-const COLORS = [
-  "#0088FE",
-  "#00C49F",
-  "#FFBB28",
-  "#FF8042",
-  "#8884D8"
-];
+const COLORS = ["#f3b73f", "#3fb6a8", "#7aa2f7", "#ff8a7a", "#b69cf0"];
 
 // Prefix that marks a statistic as coming from additional_stats,
 // so it can never clash with a built-in field name
 const EXTRA_PREFIX = "extra:";
+
+const BASE_STATS = [
+  { value: "goals", label: "Goals" },
+  { value: "assists", label: "Assists" },
+  { value: "rating", label: "Average Rating" },
+];
 
 // Reads a stat from either the main player fields or additional_stats
 function getStatValue(player, statistic) {
@@ -43,10 +45,41 @@ function parseNumber(value) {
   return Number(cleaned);
 }
 
+// Human-readable name for a statistic key
+function getStatLabel(statistic) {
+  if (statistic.startsWith(EXTRA_PREFIX)) {
+    return statistic.slice(EXTRA_PREFIX.length);
+  }
+  return BASE_STATS.find((stat) => stat.value === statistic)?.label ?? statistic;
+}
+
+// Tooltip for the scatter plot: shows the player's name and both values
+function ScatterTooltip({ active, payload, xLabel, yLabel }) {
+  if (!active || !payload?.length) return null;
+
+  const point = payload[0].payload;
+
+  return (
+    <div
+      style={{
+        background: "#fff",
+        border: "1px solid #ccc",
+        padding: "8px 12px",
+        fontSize: 13,
+      }}
+    >
+      <strong>{point.name}</strong>
+      <div>{xLabel}: {point.x}</div>
+      <div>{yLabel}: {point.y}</div>
+    </div>
+  );
+}
+
 function ChartBuilder() {
   const [players, setPlayers] = useState([]);
   const [chartType, setChartType] = useState("bar");
   const [statistic, setStatistic] = useState("goals");
+  const [yStatistic, setYStatistic] = useState("assists");
   const [playerLimit, setPlayerLimit] = useState(10);
   const [chartTitle, setChartTitle] = useState("");
   const [loading, setLoading] = useState(true);
@@ -105,21 +138,36 @@ function ChartBuilder() {
     )
   );
 
-  // If the selected stat doesn't exist in the newly selected report, reset it
+  // Every statistic that can be charted, used by both dropdowns
+  const statOptions = [
+    ...BASE_STATS,
+    ...numericAdditionalColumns.map((column) => ({
+      value: `${EXTRA_PREFIX}${column}`,
+      label: column,
+    })),
+  ];
+
+  // If a selected stat doesn't exist in the newly selected report, reset it
   useEffect(() => {
-    if (
-      statistic.startsWith(EXTRA_PREFIX) &&
-      !numericAdditionalColumns.includes(statistic.slice(EXTRA_PREFIX.length))
-    ) {
-      setStatistic("goals");
-    }
+    const isAvailable = (stat) =>
+      !stat.startsWith(EXTRA_PREFIX) ||
+      numericAdditionalColumns.includes(stat.slice(EXTRA_PREFIX.length));
+
+    if (!isAvailable(statistic)) setStatistic("goals");
+    if (!isAvailable(yStatistic)) setYStatistic("assists");
   }, [players]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const statisticLabel = statistic.startsWith(EXTRA_PREFIX)
-    ? statistic.slice(EXTRA_PREFIX.length)
-    : statistic === "rating"
-    ? "Average Rating"
-    : statistic;
+  const statisticLabel = getStatLabel(statistic);
+  const yStatisticLabel = getStatLabel(yStatistic);
+  const isScatter = chartType === "scatter";
+
+  // Scatter needs two different stats; if they match, move Y to another stat
+  useEffect(() => {
+    if (isScatter && statistic === yStatistic) {
+      const alternative = statOptions.find((stat) => stat.value !== statistic);
+      if (alternative) setYStatistic(alternative.value);
+    }
+  }, [isScatter, statistic, yStatistic]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chartData = players
     .map((player) => ({
@@ -133,10 +181,33 @@ function ChartBuilder() {
   // Filter out players with zero values for pie charts
   const pieData = chartData.filter((player) => player.value > 0);
 
+  // Scatter plot: one point per player, needs both stats to be numeric
+  const scatterData = players
+    .map((player) => ({
+      name: player.name,
+      x: parseNumber(getStatValue(player, statistic)),
+      y: parseNumber(getStatValue(player, yStatistic)),
+    }))
+    .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+
   // Check whether there is usable chart data
-  const noChartData =
-    chartData.length === 0 ||
-    (chartType === "pie" && pieData.length === 0);
+  const noChartData = isScatter
+    ? scatterData.length === 0
+    : chartData.length === 0 ||
+      (chartType === "pie" && pieData.length === 0);
+
+  const defaultTitle = isScatter
+    ? `${yStatisticLabel} vs ${statisticLabel}`
+    : `${playerLimit === 0 ? "All" : `Top ${playerLimit}`} Players by ${statisticLabel}`;
+
+  // Players left off the scatter plot because a stat is missing
+  const skippedPlayers = isScatter
+    ? players.filter(
+        (player) =>
+          !Number.isFinite(parseNumber(getStatValue(player, statistic))) ||
+          !Number.isFinite(parseNumber(getStatValue(player, yStatistic)))
+      )
+    : [];
 
   if (loading) return <p>Loading chart data...</p>;
   if (error) return <p>Error: {error}</p>;
@@ -160,38 +231,67 @@ function ChartBuilder() {
           <option value="bar">Bar Chart</option>
           <option value="pie">Pie Chart</option>
           <option value="horizontal">Horizontal Bar Chart</option>
+          <option value="scatter">Scatter Plot</option>
         </select>
 
-        <label htmlFor="statistic"> Statistic: </label>
+        <label htmlFor="statistic">
+          {isScatter ? " X Axis: " : " Statistic: "}
+        </label>
 
         <select
           id="statistic"
           value={statistic}
           onChange={(e) => setStatistic(e.target.value)}
         >
-          <option value="goals">Goals</option>
-          <option value="assists">Assists</option>
-          <option value="rating">Average Rating</option>
-
-          {numericAdditionalColumns.map((column) => (
-            <option key={column} value={`${EXTRA_PREFIX}${column}`}>
-              {column}
+          {statOptions.map((stat) => (
+            <option
+              key={stat.value}
+              value={stat.value}
+              disabled={isScatter && stat.value === yStatistic}
+            >
+              {stat.label}
             </option>
           ))}
         </select>
 
-        <label htmlFor="player-limit"> Number of Players: </label>
+        {isScatter && (
+          <>
+            <label htmlFor="y-statistic"> Y Axis: </label>
 
-        <select
-          id="player-limit"
-          value={playerLimit}
-          onChange={(e) => setPlayerLimit(Number(e.target.value))}
-        >
-          <option value={5}>Top 5</option>
-          <option value={10}>Top 10</option>
-          <option value={20}>Top 20</option>
-          <option value={0}>All Players</option>
-        </select>
+            <select
+              id="y-statistic"
+              value={yStatistic}
+              onChange={(e) => setYStatistic(e.target.value)}
+            >
+              {statOptions.map((stat) => (
+                <option
+                  key={stat.value}
+                  value={stat.value}
+                  disabled={stat.value === statistic}
+                >
+                  {stat.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+
+        {!isScatter && (
+          <>
+            <label htmlFor="player-limit"> Number of Players: </label>
+
+            <select
+              id="player-limit"
+              value={playerLimit}
+              onChange={(e) => setPlayerLimit(Number(e.target.value))}
+            >
+              <option value={5}>Top 5</option>
+              <option value={10}>Top 10</option>
+              <option value={20}>Top 20</option>
+              <option value={0}>All Players</option>
+            </select>
+          </>
+        )}
 
         <label htmlFor="chart-title"> Chart Title: </label>
 
@@ -205,10 +305,7 @@ function ChartBuilder() {
         />
       </div>
 
-      <h2>
-        {chartTitle.trim() ||
-          `${playerLimit === 0 ? "All" : `Top ${playerLimit}`} Players by ${statisticLabel}`}
-      </h2>
+      <h2>{chartTitle.trim() || defaultTitle}</h2>
 
       {noChartData ? (
         <p>No data available for this statistic.</p>
@@ -219,6 +316,8 @@ function ChartBuilder() {
             height:
               chartType === "horizontal"
                 ? Math.max(400, chartData.length * 45)
+                : isScatter
+                ? 450
                 : 400
           }}
         >
@@ -256,6 +355,40 @@ function ChartBuilder() {
                 <Tooltip />
                 <Bar dataKey="value" fill="#00C49F" />
               </BarChart>
+            ) : isScatter ? (
+              <ScatterChart margin={{ top: 20, right: 30, bottom: 30, left: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis
+                  type="number"
+                  dataKey="x"
+                  name={statisticLabel}
+                  label={{
+                    value: statisticLabel,
+                    position: "bottom",
+                    offset: 10,
+                  }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="y"
+                  name={yStatisticLabel}
+                  label={{
+                    value: yStatisticLabel,
+                    angle: -90,
+                    position: "insideLeft",
+                  }}
+                />
+                <Tooltip
+                  cursor={{ strokeDasharray: "3 3" }}
+                  content={
+                    <ScatterTooltip
+                      xLabel={statisticLabel}
+                      yLabel={yStatisticLabel}
+                    />
+                  }
+                />
+                <Scatter data={scatterData} fill="#8884D8"/>
+              </ScatterChart>
             ) : (
               <PieChart>
                 <Pie
@@ -277,6 +410,14 @@ function ChartBuilder() {
             )}
           </ResponsiveContainer>
         </div>
+      )}
+      {isScatter && (
+        <p>
+          Showing {scatterData.length} of {players.length} players.
+          {skippedPlayers.length > 0 && (
+            <> Not shown (missing a value): {skippedPlayers.map((p) => p.name).join(", ")}.</>
+          )}
+        </p>
       )}
     </div>
   );

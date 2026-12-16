@@ -1,0 +1,341 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+
+/* ------------------------------------------------------------------
+   Theme: floodlit pitch at night.
+   Slate-blue background, chalk-white text, one floodlight-amber accent.
+   Tables use alternating bands like mown grass stripes.
+   ------------------------------------------------------------------ */
+
+:root {
+  --bg: #101f27;
+  --surface: #172a34;
+  --surface-alt: #1b313d;
+  --surface-raised: #213947;
+  --line: #31505f;
+  --chalk: #e9efe9;
+  --chalk-muted: #9fb3ba;
+  --floodlight: #f3b73f;
+  --floodlight-hover: #ffc95e;
+  --floodlight-ink: #1a1405;
+  --teal: #3fb6a8;
+  --danger: #ff8a7a;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--chalk);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem;
+}
+
+p {
+  max-width: 70ch;
+  color: var(--chalk-muted);
+}
+
+a {
+  color: var(--floodlight);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--floodlight-hover);
+}
+
+/* ---------- Headings ---------- */
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--chalk);
+  margin: 1.5rem 0 0.75rem;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  margin-top: 1rem;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* ---------- Navigation ---------- */
+
+header,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+
+header {
+  padding: 0.75rem 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav a {
+  padding: 0.5rem 0;
+  color: var(--chalk-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+nav a:hover {
+  color: var(--chalk);
+}
+
+/* React Router's NavLink adds the "active" class automatically */
+nav a.active,
+nav a[aria-current="page"] {
+  color: var(--chalk);
+  box-shadow: inset 0 -2px 0 var(--floodlight);
+}
+
+/* ---------- Form controls ---------- */
+
+label {
+  color: var(--chalk-muted);
+  font-size: 0.9rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--chalk);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0.25rem 1rem 0.25rem 0.25rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--chalk-muted);
+  opacity: 0.8;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--chalk-muted);
+}
+
+input[type="file"] {
+  padding: 0.4rem;
+}
+
+input[type="file"]::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  margin-right: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--floodlight);
+  color: var(--floodlight-ink);
+  cursor: pointer;
+}
+
+select option:disabled {
+  color: var(--chalk-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--floodlight);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--floodlight-ink);
+  background: var(--floodlight);
+  border: 0;
+  border-radius: 6px;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--floodlight-hover);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Add className="secondary" to a button for a quieter version */
+button.secondary {
+  color: var(--chalk);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
+/* Add className="danger" for destructive actions like delete */
+button.danger {
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  background: rgba(255, 138, 122, 0.12);
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--chalk-muted);
+  background: var(--surface-raised);
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--chalk-muted);
+  white-space: nowrap;
+}
+
+td {
+  padding: 0.6rem 0.9rem;
+}
+
+/* Alternating bands, like mown stripes on a pitch */
+tbody tr:nth-child(odd) {
+  background: var(--surface);
+}
+
+tbody tr:nth-child(even) {
+  background: var(--surface-alt);
+}
+
+/* A marker on the touchline side for the row under the cursor */
+tbody tr:hover {
+  background: var(--surface-raised);
+  box-shadow: inset 3px 0 0 var(--floodlight);
+}
+
+/* Add className="num" to a th/td to right-align numeric columns */
+th.num,
+td.num {
+  text-align: right;
+}
+
+/* ---------- Panels and messages ---------- */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* ---------- Charts (Recharts) ---------- */
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--chalk-muted);
+}
+
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--chalk-muted);
+}
+
+.recharts-cartesian-grid line {
+  stroke: var(--line);
+}
+
+.recharts-label,
+.recharts-pie-label-text {
+  fill: var(--chalk);
+}
+
+.recharts-tooltip-cursor {
+  fill: rgba(233, 239, 233, 0.06);
+}
+
+.recharts-default-tooltip,
+.chart-tooltip {
+  background: var(--surface-raised) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 6px;
+  color: var(--chalk);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.recharts-tooltip-label {
+  color: var(--chalk);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

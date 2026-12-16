@@ -16,6 +16,7 @@ import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Reports from "./pages/Reports";
 import { ReportProvider, useReports } from "./context/ReportContext";
+import "./theme.css";
 
 function GlobalReportSelector() {
   const {
