@@ -1,102 +1,132 @@
-import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useReports } from "../context/ReportContext";
 
 function Dashboard() {
-  const { selectedUpload } = useReports();
+  const navigate = useNavigate();
 
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    uploads,
+    selectedUpload,
+    setSelectedUpload,
+    loading,
+    error
+  } = useReports();
 
-
-
-  // Retrieve statistics for the selected report
-  useEffect(() => {
-    if (!selectedUpload) {
-      setStats(null);
-      setLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    setLoading(true);
-    setError("");
-    setStats(null);
-
-    fetch(
-      `http://127.0.0.1:8000/api/summary/?upload_id=${selectedUpload}`,
-      { 
-        signal: controller.signal,
-        credentials: "include",
-      }
+  const recentReports = [...uploads]
+    .sort(
+      (a, b) =>
+        new Date(b.upload_date) - new Date(a.upload_date)
     )
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to retrieve analytics");
-        }
+    .slice(0, 3);
 
-        return response.json();
-      })
-      .then((data) => {
-        setStats(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-          setLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [selectedUpload]);
-
-  if (error) {
-    return <h2>Error: {error}</h2>;
+  function viewReport(uploadId) {
+    setSelectedUpload(String(uploadId));
+    navigate("/players");
   }
 
   return (
-    <div>
+    <div className="dashboard">
       <h1>FM Analytics Dashboard</h1>
 
-      {loading && (
-        <p>Loading Football Manager statistics...</p>
-      )}
+      <p>
+        Welcome to your Football Manager Analytics Command Center.
+      </p>
 
-      {!loading && !selectedUpload && (
+      <h2>Account Overview</h2>
+
+      <div>
+        <p>Total Reports Uploaded: {uploads.length}</p>
+
         <p>
-          No reports have been uploaded yet.
-          Visit My Reports to upload your first report.
+          Most Recent Report:{" "}
+          {recentReports[0]?.report_name || "No reports yet"}
+        </p>
+
+        <p>
+          Last Upload:{" "}
+          {recentReports[0]
+            ? new Date(
+                recentReports[0].upload_date
+              ).toLocaleDateString()
+            : "N/A"}
+        </p>
+
+        <p>
+          Players in Selected Report:{" "}
+          {uploads.find(
+            (upload) => String(upload.id) === selectedUpload
+          )?.player_count ?? 0}
+        </p>
+      </div>
+
+      <h2>Quick Actions</h2>
+
+      <div>
+        <button onClick={() => navigate("/reports")}>
+          Upload New Report
+        </button>
+
+        <button onClick={() => navigate("/players")}>
+          Explore Players
+        </button>
+
+        <button onClick={() => navigate("/charts")}>
+          Create Custom Chart
+        </button>
+      </div>
+
+      <h2>Recent Reports</h2>
+
+      {loading && <p>Loading reports...</p>}
+
+      {error && <p role="alert">{error}</p>}
+
+      {!loading && recentReports.length === 0 && (
+        <p>
+          You haven't uploaded any Football Manager reports yet.
+          Visit My Reports to get started.
         </p>
       )}
 
-      {!loading && stats && (
-        <>
-          <h2>Squad Overview</h2>
+      {!loading && recentReports.length > 0 && (
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Report Name</th>
+                <th>Upload Date</th>
+                <th>Players</th>
+                <th>Action</th>
+              </tr>
+            </thead>
 
-          <p>Total Players: {stats.player_count}</p>
-          <p>Total Goals: {stats.total_goals}</p>
-          <p>Total Assists: {stats.total_assists}</p>
-          <p>Average Rating: {stats.average_rating ?? "N/A"}</p>
+            <tbody>
+              {recentReports.map((report) => (
+                <tr key={report.id}>
+                  <td>
+                    {report.report_name || report.file_name}
+                  </td>
 
-          <h2>Player Leaders</h2>
+                  <td>
+                    {new Date(
+                      report.upload_date
+                    ).toLocaleDateString()}
+                  </td>
 
-          <p>
-            Top Scorer: {stats.top_scorer ?? "N/A"} (
-            {stats.top_scorer_goals} goals)
-          </p>
+                  <td>{report.player_count}</td>
 
-          <p>
-            Most Assists: {stats.most_assists ?? "N/A"} (
-            {stats.most_assists_total} assists)
-          </p>
-
-          <p>
-            Highest Rated: {stats.highest_rated ?? "N/A"} (
-            {stats.highest_rating ?? "N/A"})
-          </p>
-        </>
+                  <td>
+                    <button
+                      onClick={() => viewReport(report.id)}
+                    >
+                      View Players
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
