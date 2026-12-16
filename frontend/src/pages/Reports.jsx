@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useReports } from "../context/ReportContext";
 
 import Upload from "./Upload";
 import ManageReports from "./ManageReports";
@@ -6,8 +7,14 @@ import ManageReports from "./ManageReports";
 function Reports() {
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const { refreshReports } = useReports();
+
   function handleUploadSuccess() {
+    // Refresh the list displayed on My Reports
     setRefreshKey((previous) => previous + 1);
+
+    // Refresh the global report selector
+    refreshReports();
   }
 
   return (
@@ -25,7 +32,10 @@ function Reports() {
       <section>
         <h2>Uploaded Reports</h2>
 
-        <ManageReports key={refreshKey} />
+        <ManageReports
+          key={refreshKey}
+          onReportsChanged={refreshReports}
+        />
       </section>
     </div>
   );

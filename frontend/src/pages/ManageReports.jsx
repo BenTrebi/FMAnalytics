@@ -12,7 +12,7 @@ function getCookie(name) {
     : null;
 }
 
-function ManageReports() {
+function ManageReports({ onReportsChanged }) {
   const [reports, setReports] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [newName, setNewName] = useState("");
@@ -94,7 +94,9 @@ function ManageReports() {
 
       setMessage("Report renamed successfully.");
       setEditingId(null);
+
       await loadReports();
+      await onReportsChanged?.();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -134,7 +136,10 @@ function ManageReports() {
       }
 
       setMessage("Report deleted successfully.");
+      
       await loadReports();
+      await onReportsChanged?.();
+
     } catch (err) {
       setError(err.message);
     } finally {
