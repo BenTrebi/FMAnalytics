@@ -15,6 +15,7 @@ import Upload from "./pages/Upload";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ManageReports from "./pages/ManageReports";
 
 // Shared layout for authenticated pages
 function MainLayout() {
@@ -79,6 +80,9 @@ function MainLayout() {
         {" | "}
         <NavLink to="/upload">Upload Reports</NavLink>
         {" | "}
+        
+        <NavLink to="/reports">Manage Reports</NavLink>
+        {" | "}
 
         <button type="button" onClick={handleLogout}>
           Logout
@@ -107,6 +111,7 @@ function App() {
             <Route path="/players" element={<Players />} />
             <Route path="/charts" element={<ChartBuilder />} />
             <Route path="/upload" element={<Upload />} />
+            <Route path="/reports" element={<ManageReports />} />
           </Route>
         </Route>
 

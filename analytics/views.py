@@ -17,6 +17,8 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 import json
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_http_methods
 
 from analytics.services.analytics import (
     get_top_scorer,
@@ -311,4 +313,64 @@ def current_user(request):
     return JsonResponse({
         "authenticated": False,
         "username": None
+    })
+
+@login_required
+@require_http_methods(["PATCH", "DELETE"])
+def manage_report(request, upload_id):
+
+    upload = get_object_or_404(
+        Upload,
+        id=upload_id,
+        user=request.user
+    )
+
+    if request.method == "DELETE":
+        report_name = upload.report_name or upload.file_name
+
+        upload.delete()
+
+        return JsonResponse({
+            "message": "Report deleted successfully.",
+            "report_name": report_name
+        })
+
+    # PATCH: Rename report
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Invalid JSON data."},
+            status=400
+        )
+
+    report_name = data.get("report_name", "")
+
+    if not isinstance(report_name, str):
+        return JsonResponse(
+            {"error": "Report name must be text."},
+            status=400
+        )
+
+    report_name = report_name.strip()
+
+    if not report_name:
+        return JsonResponse(
+            {"error": "Report name cannot be empty."},
+            status=400
+        )
+
+    if len(report_name) > 150:
+        return JsonResponse(
+            {"error": "Report name cannot exceed 150 characters."},
+            status=400
+        )
+
+    upload.report_name = report_name
+    upload.save(update_fields=["report_name"])
+
+    return JsonResponse({
+        "message": "Report renamed successfully.",
+        "id": upload.id,
+        "report_name": upload.report_name
     })
