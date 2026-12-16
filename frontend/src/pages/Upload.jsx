@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function Upload() {
+function Upload({ onUploadSuccess }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -66,8 +66,10 @@ function Upload() {
       );
 
       setFile(null);
-      event.target.reset();
       setReportName("");
+      event.target.reset();
+      onUploadSuccess?.();
+      
 
     } catch (err) {
       setError(err.message);
@@ -92,7 +94,6 @@ function Upload() {
 
   return (
     <div>
-      <h1>Upload Football Manager Report</h1>
 
       <p>
         Upload an HTML report exported from Football Manager

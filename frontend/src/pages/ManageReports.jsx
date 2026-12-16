@@ -146,7 +146,6 @@ function ManageReports() {
 
   return (
     <div>
-      <h1>Manage Reports</h1>
 
       <p>Rename or delete your uploaded Football Manager reports.</p>
 
