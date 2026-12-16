@@ -15,6 +15,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 import json
 
 from analytics.services.analytics import (
@@ -27,12 +28,15 @@ from analytics.services.analytics import (
     get_player_count
 )
 
-
+@login_required
+@require_GET
 def analytics_summary(request):
 
     upload_id = request.GET.get("upload_id")
 
+    # Validate the upload ID
     if upload_id is not None:
+
         if not upload_id.isdigit() or int(upload_id) < 1:
             return JsonResponse(
                 {"error": "Invalid upload ID."},
@@ -41,16 +45,23 @@ def analytics_summary(request):
 
         upload_id = int(upload_id)
 
-        if not Upload.objects.filter(id=upload_id).exists():
+        # Verify the report belongs to the logged-in user
+        if not Upload.objects.filter(
+            id=upload_id,
+            user=request.user
+        ).exists():
             return JsonResponse(
                 {"error": "Report not found."},
                 status=404
             )
 
-    top_scorer = get_top_scorer(upload_id)
-    most_assists = get_most_assists(upload_id)
-    highest_rated = get_highest_rated(upload_id)
-    average_rating = get_average_rating(upload_id)
+    # Get analytics for this user's selected report
+    top_scorer = get_top_scorer(upload_id, request.user)
+    most_assists = get_most_assists(upload_id, request.user)
+    highest_rated = get_highest_rated(upload_id, request.user)
+    average_rating = get_average_rating(upload_id, request.user)
+
+    # Keep your existing return JsonResponse(...) below
 
     return JsonResponse({
         "upload_id": upload_id,
@@ -67,22 +78,25 @@ def analytics_summary(request):
             if highest_rated else None
         ),
 
-        "total_goals": get_total_goals(upload_id),
-        "total_assists": get_total_assists(upload_id),
+        "total_goals": get_total_goals(upload_id, request.user),
+        "total_assists": get_total_assists(upload_id, request.user),
         "average_rating": (
             round(float(average_rating), 2)
             if average_rating is not None else None
         ),
-        "player_count": get_player_count(upload_id),
+        "player_count": get_player_count(upload_id, request.user),
     })
 
 
-
+@login_required
+@require_GET
 def players_list(request):
 
     upload_id = request.GET.get("upload_id")
 
-    players = Player.objects.all()
+    players = Player.objects.filter(
+        upload__user=request.user
+    )
 
     if upload_id:
         if not upload_id.isdigit():
@@ -106,6 +120,7 @@ def players_list(request):
 
     return JsonResponse(data, safe=False)
 
+@login_required
 @require_POST
 def upload_report(request):
 
@@ -139,15 +154,7 @@ def upload_report(request):
             status=400
         )
 
-    # Temporary development-only user selection.
-    # Replace with request.user when authentication is implemented.
-    user = User.objects.first()
-
-    if user is None:
-        return JsonResponse(
-            {"error": "No test user exists in the database."},
-            status=400
-        )
+    user = request.user
 
     with transaction.atomic():
 
@@ -176,10 +183,13 @@ def get_csrf(request):
     return JsonResponse({"message": "CSRF cookie set"})
 
 
+@login_required
 @require_GET
 def uploads_list(request):
 
-    uploads = Upload.objects.all().order_by("-upload_date")
+    uploads = Upload.objects.filter(
+        user=request.user
+    ).order_by("-upload_date")
 
     data = []
 

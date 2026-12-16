@@ -9,29 +9,32 @@ function Dashboard() {
   const [error, setError] = useState("");
 
   // Retrieve available Football Manager reports
-  useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/uploads/list/")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to retrieve uploaded reports");
-        }
+useEffect(() => {
+  fetch("http://127.0.0.1:8000/api/uploads/list/", {
+    credentials: "include",
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Failed to retrieve uploaded reports");
+      }
 
-        return response.json();
-      })
-      .then((data) => {
-        setUploads(data);
+      return response.json();
+    })
+    .then((data) => {
+      setUploads(data);
 
-        if (data.length > 0) {
-          setSelectedUpload(String(data[0].id));
-        } else {
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        setError(err.message);
+      if (data.length > 0) {
+        setSelectedUpload(String(data[0].id));
+      } else {
         setLoading(false);
-      });
-  }, []);
+      }
+    })
+    .catch((err) => {
+      setError(err.message);
+      setLoading(false);
+    });
+}, []);
+
 
   // Retrieve statistics for the selected report
   useEffect(() => {
@@ -48,7 +51,10 @@ function Dashboard() {
 
     fetch(
       `http://127.0.0.1:8000/api/summary/?upload_id=${selectedUpload}`,
-      { signal: controller.signal }
+      { 
+        signal: controller.signal,
+        credentials: "include",
+      }
     )
       .then((response) => {
         if (!response.ok) {

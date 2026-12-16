@@ -14,7 +14,9 @@ function PlayerTable() {
   const [selectedUpload, setSelectedUpload] = useState("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/uploads/list/")
+    fetch("http://127.0.0.1:8000/api/uploads/list/", {
+      credentials: "include",
+    })
       .then((response) => {
         if (!response.ok) {
           throw new Error("Failed to retrieve uploads");
@@ -45,7 +47,10 @@ function PlayerTable() {
 
     fetch(
       `http://127.0.0.1:8000/api/players/?upload_id=${selectedUpload}`,
-      { signal: controller.signal }
+      { 
+        signal: controller.signal,
+        credentials: "include",
+      }
     )
       .then((response) => {
         if (!response.ok) {
