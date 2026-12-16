@@ -64,38 +64,41 @@ function Login() {
   }
 
   return (
-    <div>
+    <div className="auth-page">
       <h1>FM Analytics Login</h1>
 
-      <form onSubmit={handleLogin}>
-        <div>
-          <label htmlFor="username">Username:</label>
+      <form className="auth-form" onSubmit={handleLogin}>
+        <div className="field">
+          <label htmlFor="username">Username</label>
           <input
             id="username"
+            autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
           />
         </div>
 
-        <div>
-          <label htmlFor="password">Password:</label>
+        <div className="field">
+          <label htmlFor="password">Password</label>
           <input
             id="password"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <p>
-            Don't have an account?{" "}
-            <Link to="/register">Create Account</Link>
-          </p>
         </div>
 
         <button type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Login"}
         </button>
+
+        <p>
+          Don't have an account?{" "}
+          <Link to="/register">Create Account</Link>
+        </p>
       </form>
 
       {error && <p role="alert">{error}</p>}
