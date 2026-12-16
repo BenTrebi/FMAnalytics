@@ -117,7 +117,8 @@ def players_list(request):
             "position": player.position,
             "goals": player.goals,
             "assists": player.assists,
-            "rating": player.average_rating
+            "rating": player.average_rating,
+            "additional_stats": player.additional_stats
         })
 
     return JsonResponse(data, safe=False)

@@ -16,6 +16,12 @@ class Upload(models.Model):
         max_length=255
     )
 
+    columns = models.JSONField(
+        default=list,
+        blank=True
+    )
+
+
     upload_date = models.DateTimeField(
         auto_now_add=True
     )
@@ -52,6 +58,11 @@ class Player(models.Model):
         max_digits=4,
         decimal_places=2,
         null=True,
+        blank=True
+    )
+
+    additional_stats = models.JSONField(
+        default=dict,
         blank=True
     )
 

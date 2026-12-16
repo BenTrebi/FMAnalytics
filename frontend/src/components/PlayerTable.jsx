@@ -87,6 +87,14 @@ function PlayerTable() {
   return "Other";
 }
 
+  const additionalColumns = [
+    ...new Set(
+      players.flatMap((player) =>
+        Object.keys(player.additional_stats || {})
+      )
+    ),
+  ];
+
   const filteredPlayers = players
   .filter((player) => {
     const matchesSearch = player.name
@@ -181,6 +189,10 @@ function PlayerTable() {
               <th>Goals</th>
               <th>Assists</th>
               <th>Average Rating</th>
+
+              {additionalColumns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
             </tr>
           </thead>
 
@@ -192,6 +204,12 @@ function PlayerTable() {
                 <td>{player.goals}</td>
                 <td>{player.assists}</td>
                 <td>{player.rating ?? "N/A"}</td>
+
+                {additionalColumns.map((column) => (
+                  <td key={column}>
+                    {player.additional_stats?.[column] ?? "N/A"}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
