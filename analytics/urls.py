@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import analytics_summary, players_list, upload_report, get_csrf, uploads_list
+from .views import analytics_summary, players_list, upload_report, get_csrf, uploads_list, register_user, login_user, logout_user,current_user
 
 urlpatterns = [
 
@@ -32,4 +32,29 @@ urlpatterns = [
       uploads_list,
       name="upload-list"
     ),
+
+    path(
+        "auth/register/",
+        register_user,
+        name="register-user"
+    ),
+
+    path(
+      "auth/login/",
+      login_user,
+      name="login-user"
+    ),
+
+    path(
+        "auth/logout/",
+        logout_user,
+        name="logout-user"
+    ),
+
+    path(
+      "auth/me/",
+      current_user,
+      name="current-user"
+    ),
+
 ]

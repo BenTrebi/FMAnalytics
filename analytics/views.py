@@ -10,6 +10,13 @@ from analytics.parser import parse_fm_html
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.views.decorators.http import require_POST
+from django.contrib.auth import authenticate, login, logout
+import json
+
 from analytics.services.analytics import (
     get_top_scorer,
     get_most_assists,
@@ -186,3 +193,112 @@ def uploads_list(request):
         })
 
     return JsonResponse(data, safe=False)
+
+@require_POST
+def register_user(request):
+    try:
+        data = json.loads(request.body)
+
+        username = data.get("username", "").strip()
+        email = data.get("email", "").strip()
+        password = data.get("password", "")
+
+        if not username or not email or not password:
+            return JsonResponse(
+                {"error": "All fields are required."},
+                status=400
+            )
+
+        User = get_user_model()
+
+        if User.objects.filter(username=username).exists():
+            return JsonResponse(
+                {"error": "Username already exists."},
+                status=400
+            )
+
+        try:
+            validate_password(password)
+        except ValidationError as error:
+            return JsonResponse(
+                {"error": error.messages},
+                status=400
+            )
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password
+        )
+
+        return JsonResponse({
+            "message": "Account created successfully.",
+            "user_id": user.id,
+            "username": user.username
+        }, status=201)
+
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Invalid JSON data."},
+            status=400
+        )
+
+@require_POST
+def login_user(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"error": "Invalid JSON data."},
+            status=400
+        )
+
+    username = data.get("username", "")
+    password = data.get("password", "")
+
+    user = authenticate(
+        request,
+        username=username,
+        password=password
+    )
+
+    if user is None:
+        return JsonResponse(
+            {"error": "Invalid username or password."},
+            status=401
+        )
+
+    login(request, user)
+
+    return JsonResponse({
+        "message": "Login successful.",
+        "username": user.username
+    })
+
+
+@require_POST
+def logout_user(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "Authentication required."},
+            status=401
+        )
+
+    logout(request)
+
+    return JsonResponse({
+        "message": "Logout successful."
+    })
+
+@require_GET
+def current_user(request):
+    if request.user.is_authenticated:
+        return JsonResponse({
+            "authenticated": True,
+            "username": request.user.username
+        })
+
+    return JsonResponse({
+        "authenticated": False,
+        "username": None
+    })
