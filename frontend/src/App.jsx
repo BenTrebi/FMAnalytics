@@ -15,6 +15,41 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Reports from "./pages/Reports";
+import { ReportProvider, useReports } from "./context/ReportContext";
+
+function GlobalReportSelector() {
+  const {
+    uploads,
+    selectedUpload,
+    setSelectedUpload,
+    loading
+  } = useReports();
+
+  return (
+    <div>
+      <label htmlFor="global-report">Current Report: </label>
+
+      <select
+        id="global-report"
+        value={selectedUpload}
+        onChange={(event) => setSelectedUpload(event.target.value)}
+        disabled={loading || uploads.length === 0}
+      >
+        {uploads.length === 0 && (
+          <option value="">No reports available</option>
+        )}
+
+        {uploads.map((upload) => (
+          <option key={upload.id} value={upload.id}>
+            {upload.report_name || upload.file_name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+
 
 // Shared layout for authenticated pages
 function MainLayout() {
@@ -69,26 +104,30 @@ function MainLayout() {
   }
 
   return (
-    <div>
-      <nav>
-        <NavLink to="/">Dashboard</NavLink>
-        {" | "}
-        <NavLink to="/players">Players</NavLink>
-        {" | "}
-        <NavLink to="/charts">Chart Builder</NavLink>
-        {" | "}
-        <NavLink to="/reports">My Reports</NavLink>
-        {" | "}
+    <ReportProvider>
+      <div>
+        <nav>
+          <NavLink to="/">Dashboard</NavLink>
+          {" | "}
+          <NavLink to="/players">Players</NavLink>
+          {" | "}
+          <NavLink to="/charts">Chart Builder</NavLink>
+          {" | "}
+          <NavLink to="/reports">My Reports</NavLink>
+          {" | "}
 
-        <button type="button" onClick={handleLogout}>
-          Logout
-        </button>
-      </nav>
+          <button type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        </nav>
 
-      <main>
-        <Outlet />
-      </main>
-    </div>
+        <GlobalReportSelector />
+
+        <main>
+          <Outlet />
+        </main>
+      </div>
+    </ReportProvider>
   );
 }
 

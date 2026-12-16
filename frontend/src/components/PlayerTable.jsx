@@ -1,37 +1,15 @@
 import { useEffect, useState } from "react";
+import { useReports } from "../context/ReportContext";
 
 function PlayerTable() {
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("goals");
   const [sortOrder, setSortOrder] = useState("desc");
   const [positionFilter, setPositionFilter] = useState("all");
-
-  const [uploads, setUploads] = useState([]);
-  const [selectedUpload, setSelectedUpload] = useState("");
-
-  useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/uploads/list/", {
-      credentials: "include",
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to retrieve uploads");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        setUploads(data);
-
-        if (data.length > 0) {
-          setSelectedUpload(String(data[0].id));
-        }
-      })
-      .catch((error) => setError(error.message));
-  }, []);
+  const { selectedUpload } = useReports();
 
   useEffect(() => {
     if (!selectedUpload) {
@@ -44,6 +22,7 @@ function PlayerTable() {
 
     setLoading(true);
     setError("");
+    setPlayers([]);
 
     fetch(
       `http://127.0.0.1:8000/api/players/?upload_id=${selectedUpload}`,
@@ -151,27 +130,6 @@ function PlayerTable() {
     <div>
       <h2>Squad Players</h2>
 
-      <div>
-        <label htmlFor="upload-select">
-          Select Report:
-        </label>
-
-        <select
-          id="upload-select"
-          value={selectedUpload}
-          onChange={(e) => setSelectedUpload(e.target.value)}
-        >
-          {uploads.length === 0 && (
-            <option value="">No reports available</option>
-          )}
-
-          {uploads.map((upload) => (
-            <option key={upload.id} value={upload.id}>
-              {upload.report_name} ({upload.player_count} players)
-            </option>
-          ))}
-        </select>
-      </div>
       <div>
         <input
           type="text"

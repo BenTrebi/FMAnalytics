@@ -1,45 +1,20 @@
 import { useEffect, useState } from "react";
+import { useReports } from "../context/ReportContext";
 
 function Dashboard() {
-  const [stats, setStats] = useState(null);
-  const [uploads, setUploads] = useState([]);
-  const [selectedUpload, setSelectedUpload] = useState("");
+  const { selectedUpload } = useReports();
 
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Retrieve available Football Manager reports
-useEffect(() => {
-  fetch("http://127.0.0.1:8000/api/uploads/list/", {
-    credentials: "include",
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("Failed to retrieve uploaded reports");
-      }
-
-      return response.json();
-    })
-    .then((data) => {
-      setUploads(data);
-
-      if (data.length > 0) {
-        setSelectedUpload(String(data[0].id));
-      } else {
-        setLoading(false);
-      }
-    })
-    .catch((err) => {
-      setError(err.message);
-      setLoading(false);
-    });
-}, []);
 
 
   // Retrieve statistics for the selected report
   useEffect(() => {
     if (!selectedUpload) {
       setStats(null);
+      setLoading(false);
       return;
     }
 
@@ -85,31 +60,14 @@ useEffect(() => {
     <div>
       <h1>FM Analytics Dashboard</h1>
 
-      <h2>Select Football Manager Report</h2>
+      {loading && (
+        <p>Loading Football Manager statistics...</p>
+      )}
 
-      <select
-        value={selectedUpload}
-        onChange={(e) => setSelectedUpload(e.target.value)}
-        disabled={uploads.length === 0}
-        aria-label="Select Football Manager report"
-      >
-        {uploads.length === 0 && (
-          <option value="">No reports available</option>
-        )}
-
-        {uploads.map((upload) => (
-          <option key={upload.id} value={upload.id}>
-            {upload.report_name} ({upload.player_count} players)
-          </option>
-        ))}
-      </select>
-
-      {loading && <p>Loading Football Manager statistics...</p>}
-
-      {!loading && uploads.length === 0 && (
+      {!loading && !selectedUpload && (
         <p>
-          No reports have been uploaded yet. Visit Upload Reports
-          to import your first Football Manager report.
+          No reports have been uploaded yet.
+          Visit My Reports to upload your first report.
         </p>
       )}
 
