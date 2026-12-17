@@ -147,7 +147,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
-  margin: 0.25rem 1rem 0.25rem 0.25rem;
+  margin: 0.75rem 1rem 0.25rem 0.25rem;
 }
 
 input::placeholder,
@@ -199,6 +199,7 @@ button {
   padding: 0.55rem 1.1rem;
   cursor: pointer;
   transition: background-color 120ms ease;
+  margin: 0.5rem 0.5rem 0.5rem 0;
 }
 
 button:hover:not(:disabled) {
