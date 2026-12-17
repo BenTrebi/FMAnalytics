@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReports } from "../context/ReportContext";
+import { toPng } from "html-to-image";
 
 import {
   BarChart,
@@ -85,6 +86,40 @@ function ChartBuilder() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { selectedUpload } = useReports();
+  const chartRef = useRef(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function exportChart() {
+    if (!chartRef.current || exporting) return;
+
+    try {
+      setExporting(true);
+
+      // Wait for React to apply the export colors
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(resolve);
+        });
+      });
+
+      const dataUrl = await toPng(chartRef.current, {
+        backgroundColor: "#ffffff",
+        pixelRatio: 2,
+      });
+
+      const link = document.createElement("a");
+      link.download = "fm-analytics-chart.png";
+      link.href = dataUrl;
+      link.click();
+
+    } catch (error) {
+      console.error("Chart export failed:", error);
+      alert("Unable to export chart. Please try again.");
+
+    } finally {
+      setExporting(false);
+    }
+  }
 
   // Fetch players from the selected report
   useEffect(() => {
@@ -305,23 +340,45 @@ function ChartBuilder() {
         />
       </div>
 
-      <h2>{chartTitle.trim() || defaultTitle}</h2>
-
+      
       {noChartData ? (
         <p>No data available for this statistic.</p>
       ) : (
-        <div
-          style={{
-            width: "100%",
-            height:
-              chartType === "horizontal"
-                ? Math.max(400, chartData.length * 45)
-                : isScatter
-                ? 450
-                : 400
-          }}
-        >
-          <ResponsiveContainer width="100%" height="100%">
+        <>
+          <div
+            ref={chartRef}
+            style={{
+              width: "100%",
+              backgroundColor: exporting ? "#ffffff" : "#111827",
+              padding: "16px",
+              boxSizing: "border-box",
+            }}
+          >
+            {/* Chart title included in PNG export */}
+            <h2
+              style={{
+                textAlign: "center",
+                color: exporting ? "#111827" : "#f1f5f9",
+                margin: "10px 0 20px",
+              }}
+            >
+              {chartTitle.trim() || defaultTitle}
+            </h2>
+
+            {/* Chart visualization */}
+            <div
+              style={{
+                width: "100%",
+                height:
+                  chartType === "horizontal"
+                    ? Math.max(400, chartData.length * 45)
+                    : isScatter
+                    ? 450
+                    : 400,
+              }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+
             {chartType === "bar" ? (
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -330,8 +387,12 @@ function ChartBuilder() {
                   interval={0}
                   angle={-45}
                   textAnchor="end"
-                  height={110}
-                  tick={{ fontSize: 11 }}
+                  height={140}
+                  tick={{
+                    fontSize: 14,
+                    fill: exporting ? "#111827" : "#f1f5f9",
+                    fontWeight: 500,
+                  }}
                 />
                 <YAxis />
                 <Tooltip />
@@ -345,13 +406,7 @@ function ChartBuilder() {
               >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis type="number" />
-                <YAxis
-                  dataKey="name"
-                  type="category"
-                  width={130}
-                  interval={0}
-                  tick={{ fontSize: 11 }}
-                />
+                C
                 <Tooltip />
                 <Bar dataKey="value" fill="#00C49F" />
               </BarChart>
@@ -409,7 +464,17 @@ function ChartBuilder() {
               </PieChart>
             )}
           </ResponsiveContainer>
+          </div>
         </div>
+
+        <button
+            type="button"
+            onClick={exportChart}
+            disabled={loading || noChartData}
+          >
+            Download Chart as PNG
+          </button>
+        </>
       )}
       {isScatter && (
         <p>
