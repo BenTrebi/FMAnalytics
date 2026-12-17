@@ -402,14 +402,43 @@ function ChartBuilder() {
               <BarChart
                 data={chartData}
                 layout="vertical"
-                margin={{ left: 110, right: 20 }}
+                margin={{
+                  top: 10,
+                  right: 30,
+                  bottom: 20,
+                  left: 10,
+                }}
+                barCategoryGap="20%"
               >
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                C
+
+                <XAxis
+                  type="number"
+                  tick={{
+                    fontSize: 13,
+                    fill: exporting ? "#111827" : "#cbd5e1",
+                  }}
+                />
+
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={170}
+                  interval={0}
+                  tick={{
+                    fontSize: 13,
+                    fill: exporting ? "#111827" : "#f1f5f9",
+                    fontWeight: 500,
+                  }}
+                />
+
                 <Tooltip />
-                <Bar dataKey="value" fill="#00C49F" />
-              </BarChart>
+
+                <Bar
+                  dataKey="value"
+                  fill="#00C49F"
+                />
+  </BarChart>
             ) : isScatter ? (
               <ScatterChart margin={{ top: 20, right: 30, bottom: 30, left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" />
